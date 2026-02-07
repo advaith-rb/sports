@@ -417,11 +417,9 @@
 
   .timer-display { font-size:.85rem; color:var(--text-dim); font-variant-numeric:tabular-nums; }
 
-  /* Turn timer */
-  .turn-timer-bar { height:3px; background:var(--surface2); border-radius:2px; margin-top:12px; overflow:hidden; }
-  .turn-timer-fill { height:100%; background:var(--accent); border-radius:2px; transition:width 1s linear; width:100%; }
-  .turn-timer-fill.warning { background:var(--orange); }
-  .turn-timer-fill.danger { background:var(--red); }
+  /* Game countdown */
+  .timer-display.warning { color: var(--orange); }
+  .timer-display.danger { color: var(--red); animation: pulse 1s ease-in-out infinite; }
 
   /* Connection status */
   .conn-status {
@@ -474,19 +472,6 @@
 
   <div class="lobby-players" id="lobby-players"></div>
 
-  <div class="lobby-settings">
-    <label>Turn timer:
-      <select id="timer-select">
-        <option value="0">No timer</option>
-        <option value="15">15 seconds</option>
-        <option value="30" selected>30 seconds</option>
-        <option value="45">45 seconds</option>
-        <option value="60">60 seconds</option>
-        <option value="90">90 seconds</option>
-      </select>
-    </label>
-  </div>
-
   <button class="btn-primary" id="start-btn" disabled>Need at least 2 players</button>
 </div>
 
@@ -497,7 +482,7 @@
       <div class="progress-count">
         <span id="total-count">0</span>
         <span class="of">/ 2000 athletes</span>
-        <span class="timer-display" id="game-timer">00:00:00</span>
+        <span class="timer-display" id="game-timer">2:00:00</span>
       </div>
       <div class="progress-bar-track">
         <div class="progress-bar-fill" id="progress-fill"></div>
@@ -523,9 +508,6 @@
     <div class="turn-actions" id="turn-actions">
       <button class="btn-sm" id="btn-skip">Skip Turn</button>
       <button class="btn-sm hidden" id="btn-override">Group Override (Accept)</button>
-    </div>
-    <div class="turn-timer-bar" id="turn-timer-bar">
-      <div class="turn-timer-fill" id="turn-timer-fill"></div>
     </div>
   </div>
 
@@ -566,7 +548,6 @@ let myName = null;
 let state = null;      // latest server state
 let ws = null;
 let gameTimerInterval = null;
-let turnTimerInterval = null;
 let isVerifying = false;
 let lastSubmittedName = '';
 
@@ -651,8 +632,7 @@ window.addEventListener('load', () => {
 
 // ─── START GAME ───
 document.getElementById('start-btn').addEventListener('click', () => {
-  const timer = document.getElementById('timer-select').value;
-  send({ action: 'start', timerSeconds: parseInt(timer) });
+  send({ action: 'start' });
 });
 
 // ─── GAME ACTIONS ───
@@ -775,15 +755,17 @@ function renderGame() {
   const cp = players[state.currentPlayerIndex];
   const isMyTurn = cp && myPlayerId === cp.id;
 
-  // Game timer
+  // 2-hour countdown timer
   clearInterval(gameTimerInterval);
-  if (state.startTime) {
+  if (state.gameDeadline) {
     const update = () => {
-      const elapsed = Math.floor((Date.now() - state.startTime) / 1000);
-      const h = String(Math.floor(elapsed / 3600)).padStart(2, '0');
-      const m = String(Math.floor((elapsed % 3600) / 60)).padStart(2, '0');
-      const s = String(elapsed % 60).padStart(2, '0');
-      document.getElementById('game-timer').textContent = `${h}:${m}:${s}`;
+      const remaining = Math.max(0, Math.floor((state.gameDeadline - Date.now()) / 1000));
+      const h = Math.floor(remaining / 3600);
+      const m = String(Math.floor((remaining % 3600) / 60)).padStart(2, '0');
+      const s = String(remaining % 60).padStart(2, '0');
+      const el = document.getElementById('game-timer');
+      el.textContent = `${h}:${m}:${s}`;
+      el.className = 'timer-display' + (remaining < 300 ? ' danger' : remaining < 900 ? ' warning' : '');
     };
     update();
     gameTimerInterval = setInterval(update, 1000);
@@ -850,25 +832,6 @@ function renderGame() {
 
   // Skip button - only current player
   document.getElementById('btn-skip').classList.toggle('hidden', !isMyTurn);
-
-  // Turn timer
-  const timerBar = document.getElementById('turn-timer-bar');
-  const timerFill = document.getElementById('turn-timer-fill');
-  clearInterval(turnTimerInterval);
-
-  if (state.turnDeadline && state.turnTimerSeconds > 0) {
-    timerBar.style.display = '';
-    const updateTimer = () => {
-      const remaining = Math.max(0, state.turnDeadline - Date.now());
-      const pct = (remaining / (state.turnTimerSeconds * 1000)) * 100;
-      timerFill.style.width = pct + '%';
-      timerFill.className = 'turn-timer-fill' + (pct < 20 ? ' danger' : pct < 40 ? ' warning' : '');
-    };
-    updateTimer();
-    turnTimerInterval = setInterval(updateTimer, 200);
-  } else {
-    timerBar.style.display = 'none';
-  }
 
   // Leaderboard
   const sorted = [...players].sort((a, b) => b.score - a.score);
@@ -943,7 +906,6 @@ function renderFullList(filter) {
 function renderVictory() {
   if (!state) return;
   clearInterval(gameTimerInterval);
-  clearInterval(turnTimerInterval);
 
   const elapsed = state.startTime ? Math.floor((Date.now() - state.startTime) / 1000) : 0;
   const h = Math.floor(elapsed / 3600);

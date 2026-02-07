@@ -28,40 +28,34 @@ function createFreshGame() {
     namedAthletes: [],         // { name, normalizedName, sport, namedBy, playerIndex, timestamp }
     namedAthletesSet: new Set(),
     startTime: null,
-    turnTimerSeconds: 30,
-    turnDeadline: null,        // timestamp when turn expires
+    gameDeadline: null,        // timestamp when 2-hour clock expires
     lastFeedback: null,        // { type, html, pendingOverride: { name, sport } }
   };
 }
+
+const GAME_DURATION_MS = 2 * 60 * 60 * 1000; // 2 hours
 
 // Map ws -> playerId
 const clients = new Map();
 let nextClientId = 1;
 
-// ─── Turn Timer ───
-let turnTimeout = null;
+// ─── Game Timer ───
+let gameTimeout = null;
 
-function startTurnTimer() {
-  clearTimeout(turnTimeout);
-  if (game.turnTimerSeconds === 0) {
-    game.turnDeadline = null;
-    return;
-  }
-  game.turnDeadline = Date.now() + game.turnTimerSeconds * 1000;
-  turnTimeout = setTimeout(() => {
+function startGameTimer() {
+  clearTimeout(gameTimeout);
+  game.gameDeadline = Date.now() + GAME_DURATION_MS;
+  gameTimeout = setTimeout(() => {
     if (game.phase !== 'playing') return;
-    game.lastFeedback = { type: 'error', html: "Time's up! Turn skipped." };
-    advanceTurn();
+    game.phase = 'ended';
     broadcast(gameState());
-  }, game.turnTimerSeconds * 1000);
+  }, GAME_DURATION_MS);
 }
 
 function advanceTurn() {
-  clearTimeout(turnTimeout);
   game.currentPlayerIndex = (game.currentPlayerIndex + 1) % game.players.length;
   game.turnNumber++;
   game.lastFeedback = null;
-  startTurnTimer();
 }
 
 // ─── Name Matching ───
@@ -91,8 +85,7 @@ function gameState() {
     goal: GOAL,
     namedAthletes: game.namedAthletes,
     startTime: game.startTime,
-    turnTimerSeconds: game.turnTimerSeconds,
-    turnDeadline: game.turnDeadline,
+    gameDeadline: game.gameDeadline,
     lastFeedback: game.lastFeedback,
   };
 }
@@ -184,14 +177,11 @@ wss.on('connection', (ws) => {
 
       case 'start': {
         if (game.phase !== 'lobby' || game.players.length < 2) return;
-        if (msg.timerSeconds !== undefined) {
-          game.turnTimerSeconds = parseInt(msg.timerSeconds) || 0;
-        }
         game.phase = 'playing';
         game.startTime = Date.now();
         game.currentPlayerIndex = 0;
         game.turnNumber = 1;
-        startTurnTimer();
+        startGameTimer();
         broadcast(gameState());
         break;
       }
@@ -262,14 +252,14 @@ wss.on('connection', (ws) => {
       case 'end_game': {
         if (game.phase !== 'playing') return;
         game.phase = 'ended';
-        clearTimeout(turnTimeout);
+        clearTimeout(gameTimeout);
         broadcast(gameState());
         break;
       }
 
       case 'reset': {
         game = createFreshGame();
-        clearTimeout(turnTimeout);
+        clearTimeout(gameTimeout);
         // Disconnect all player IDs
         for (const [, c] of clients) c.playerId = null;
         broadcast(gameState());
@@ -307,7 +297,7 @@ function acceptAthlete(name, sport) {
 
   if (game.namedAthletes.length >= GOAL) {
     game.phase = 'ended';
-    clearTimeout(turnTimeout);
+    clearTimeout(gameTimeout);
   } else {
     advanceTurn();
   }
