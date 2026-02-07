@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Name 2000 Athletes!</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #242836;
+    --border: #2e3345;
+    --accent: #6c5ce7;
+    --accent-glow: rgba(108, 92, 231, .35);
+    --green: #00b894;
+    --red: #e17055;
+    --orange: #fdcb6e;
+    --text: #f0f0f0;
+    --text-dim: #888da0;
+    --gold: #ffd700;
+    --silver: #c0c0c0;
+    --bronze: #cd7f32;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .hidden { display: none !important; }
+  h1 { font-size: 2.2rem; font-weight: 800; letter-spacing: -.5px; }
+  h2 { font-size: 1.3rem; font-weight: 700; }
+
+  button {
+    cursor: pointer;
+    font-family: inherit;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: all .15s;
+  }
+  button:hover { filter: brightness(1.12); }
+  button:active { transform: scale(.97); }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    padding: 12px 32px;
+    font-size: 1rem;
+  }
+  .btn-primary:disabled { opacity: .4; cursor: not-allowed; filter: none; }
+
+  .btn-sm {
+    background: var(--surface2);
+    color: var(--text);
+    padding: 6px 14px;
+    font-size: .82rem;
+  }
+  .btn-danger { background: var(--red); color: #fff; padding: 6px 14px; font-size: .82rem; }
+
+  input[type="text"], select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 10px 14px;
+    font-size: 1rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color .15s;
+  }
+  input[type="text"]:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  .screen {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 20px;
+  }
+
+  /* ── Join Screen ── */
+  #join-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 80vh;
+    gap: 24px;
+    text-align: center;
+  }
+  .join-header p { color: var(--text-dim); margin-top: 8px; font-size: 1.05rem; }
+  .join-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    width: 100%;
+    max-width: 400px;
+  }
+  .join-box input { width: 100%; margin-bottom: 16px; padding: 14px 18px; font-size: 1.1rem; }
+  .join-box .btn-primary { width: 100%; padding: 14px; font-size: 1.05rem; }
+  .join-error { color: var(--red); font-size: .9rem; margin-top: 8px; min-height: 1.4em; }
+
+  /* ── Lobby Screen ── */
+  #lobby-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+  .lobby-header { text-align: center; }
+  .lobby-header p { color: var(--text-dim); margin-top: 6px; }
+
+  .lobby-players {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+    width: 100%;
+    max-width: 620px;
+  }
+  .lobby-player {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-weight: 600;
+  }
+  .lobby-player .lp-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .lobby-player .lp-you {
+    font-size: .75rem;
+    color: var(--accent);
+    margin-left: auto;
+  }
+  .lobby-player.disconnected { opacity: .4; }
+
+  .lobby-empty {
+    background: var(--surface);
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    color: var(--text-dim);
+    font-size: .9rem;
+    text-align: center;
+  }
+
+  .lobby-settings {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .lobby-settings label { color: var(--text-dim); font-size: .9rem; }
+
+  .lobby-url-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 20px;
+    text-align: center;
+    max-width: 500px;
+    width: 100%;
+  }
+  .lobby-url-box p { color: var(--text-dim); font-size: .85rem; margin-bottom: 6px; }
+  .lobby-url {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: .95rem;
+    color: var(--accent);
+    word-break: break-all;
+    user-select: all;
+  }
+
+  /* ── Game Screen ── */
+  #game-screen { padding-top: 20px; }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .progress-section { flex: 1; min-width: 220px; }
+  .progress-count {
+    font-size: 1.6rem;
+    font-weight: 800;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .progress-count .of { font-size: .9rem; color: var(--text-dim); font-weight: 500; }
+  .progress-bar-track {
+    width: 100%;
+    height: 10px;
+    background: var(--surface2);
+    border-radius: 5px;
+    margin-top: 6px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    border-radius: 5px;
+    transition: width .4s ease;
+    width: 0%;
+  }
+  .top-actions { display: flex; gap: 8px; }
+
+  /* Turn Area */
+  .turn-area {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .turn-area.your-turn { border-color: var(--accent); box-shadow: 0 0 20px var(--accent-glow); }
+
+  .turn-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .current-player-name { font-size: 1.15rem; font-weight: 700; }
+  .current-player-name .player-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+  .your-turn-badge {
+    background: var(--accent);
+    color: #fff;
+    padding: 3px 12px;
+    border-radius: 20px;
+    font-size: .8rem;
+    font-weight: 700;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.6} }
+
+  .turn-count { color: var(--text-dim); font-size: .85rem; }
+  .waiting-msg {
+    color: var(--text-dim);
+    font-size: 1rem;
+    padding: 14px 0;
+    text-align: center;
+  }
+
+  .input-row { display: flex; gap: 10px; }
+  .input-row input { flex: 1; font-size: 1.1rem; padding: 14px 18px; }
+  .input-row .btn-primary { padding: 14px 28px; font-size: 1.05rem; white-space: nowrap; }
+
+  .feedback {
+    margin-top: 14px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: .95rem;
+    display: none;
+  }
+  .feedback.success { display:block; background:rgba(0,184,148,.12); color:var(--green); border:1px solid rgba(0,184,148,.25); }
+  .feedback.error { display:block; background:rgba(225,112,85,.12); color:var(--red); border:1px solid rgba(225,112,85,.25); }
+  .feedback.searching { display:block; background:rgba(108,92,231,.10); color:var(--accent); border:1px solid rgba(108,92,231,.2); }
+
+  .turn-actions { display: flex; gap: 8px; margin-top: 12px; }
+
+  /* Player Chips */
+  .players-strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: 20px;
+  }
+  .player-chip {
+    flex-shrink: 0;
+    padding: 8px 16px;
+    border-radius: 30px;
+    font-size: .85rem;
+    font-weight: 600;
+    background: var(--surface);
+    border: 2px solid transparent;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all .2s;
+  }
+  .player-chip.active { border-color: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+  .player-chip.disconnected { opacity: .4; }
+  .player-chip .chip-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .player-chip .chip-score { color: var(--text-dim); font-weight: 500; }
+
+  /* Panels */
+  .panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 6px;
+  }
+  @media (max-width: 700px) { .panels { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .panel h3 {
+    font-size: .9rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    margin-bottom: 12px;
+  }
+
+  /* Leaderboard */
+  .lb-row { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--border); }
+  .lb-row:last-child { border-bottom: none; }
+  .lb-rank { width:22px; font-weight:800; font-size:.85rem; text-align:center; }
+  .lb-rank.gold { color: var(--gold); }
+  .lb-rank.silver { color: var(--silver); }
+  .lb-rank.bronze { color: var(--bronze); }
+  .lb-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+  .lb-name { flex:1; font-weight:600; font-size:.92rem; }
+  .lb-score { font-weight:700; color:var(--accent); }
+
+  /* Recent Athletes */
+  .recent-list { max-height: 340px; overflow-y: auto; }
+  .recent-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 0; border-bottom: 1px solid var(--border); font-size: .88rem;
+  }
+  .recent-item:last-child { border-bottom: none; }
+  .recent-item .ri-name { font-weight: 600; }
+  .recent-item .ri-sport { color: var(--text-dim); font-size: .8rem; }
+  .recent-item .ri-player { font-size: .78rem; color: var(--text-dim); display: flex; align-items: center; gap: 4px; }
+  .recent-item .ri-player .ri-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+  /* Sport breakdown */
+  .sport-breakdown { margin-top: 14px; }
+  .sport-bar-row { display:flex; align-items:center; gap:8px; margin-bottom:6px; font-size:.82rem; }
+  .sport-bar-row .sbl { width:90px; text-align:right; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sport-bar-row .sb-track { flex:1; height:6px; background:var(--surface2); border-radius:3px; overflow:hidden; }
+  .sport-bar-row .sb-fill { height:100%; border-radius:3px; background:var(--accent); }
+  .sport-bar-row .sb-count { width:30px; font-weight:600; }
+
+  /* Modal */
+  .modal-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:100;
+    display:flex; align-items:center; justify-content:center; padding:20px;
+  }
+  .modal {
+    background:var(--surface); border:1px solid var(--border); border-radius:16px;
+    padding:24px; max-width:700px; width:100%; max-height:80vh; display:flex; flex-direction:column;
+  }
+  .modal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  .modal-header h2 { font-size: 1.1rem; }
+  .modal-close {
+    background:var(--surface2); color:var(--text); width:32px; height:32px;
+    border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.1rem;
+  }
+  .modal-body { overflow-y: auto; flex: 1; }
+  .modal-search { width: 100%; margin-bottom: 12px; }
+
+  .full-list-table { width:100%; border-collapse:collapse; }
+  .full-list-table th {
+    text-align:left; font-size:.78rem; color:var(--text-dim); text-transform:uppercase;
+    letter-spacing:.5px; padding:6px 8px; border-bottom:1px solid var(--border);
+    position:sticky; top:0; background:var(--surface);
+  }
+  .full-list-table td { padding:6px 8px; font-size:.88rem; border-bottom:1px solid var(--border); }
+
+  /* Victory */
+  #victory-screen { text-align: center; }
+  .victory-title {
+    font-size:3rem; font-weight:900;
+    background:linear-gradient(135deg,var(--gold),var(--accent));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+    margin-bottom:12px;
+  }
+  .victory-subtitle { color:var(--text-dim); font-size:1.1rem; margin-bottom:30px; }
+  .final-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:30px; }
+  .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  .stat-card .stat-val { font-size:1.8rem; font-weight:800; color:var(--accent); }
+  .stat-card .stat-label { font-size:.82rem; color:var(--text-dim); margin-top:4px; }
+
+  .final-podium { display:flex; justify-content:center; align-items:flex-end; gap:12px; margin-bottom:30px; }
+  .podium-slot { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 24px; text-align:center; }
+  .podium-slot.first { border-color:var(--gold); order:2; }
+  .podium-slot.second { border-color:var(--silver); order:1; }
+  .podium-slot.third { border-color:var(--bronze); order:3; }
+  .podium-medal { font-size:2rem; }
+  .podium-name { font-weight:700; font-size:1rem; margin-top:4px; }
+  .podium-score { color:var(--text-dim); font-size:.85rem; }
+
+  .timer-display { font-size:.85rem; color:var(--text-dim); font-variant-numeric:tabular-nums; }
+
+  /* Turn timer */
+  .turn-timer-bar { height:3px; background:var(--surface2); border-radius:2px; margin-top:12px; overflow:hidden; }
+  .turn-timer-fill { height:100%; background:var(--accent); border-radius:2px; transition:width 1s linear; width:100%; }
+  .turn-timer-fill.warning { background:var(--orange); }
+  .turn-timer-fill.danger { background:var(--red); }
+
+  /* Connection status */
+  .conn-status {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: .78rem;
+    font-weight: 600;
+    z-index: 50;
+  }
+  .conn-status.connected { background: rgba(0,184,148,.15); color: var(--green); }
+  .conn-status.disconnected { background: rgba(225,112,85,.15); color: var(--red); }
+  .conn-status.connecting { background: rgba(108,92,231,.15); color: var(--accent); }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="conn-status connecting" id="conn-status">Connecting...</div>
+
+<!-- ══════ JOIN SCREEN ══════ -->
+<div id="join-screen" class="screen">
+  <div class="join-header">
+    <h1>Name 2000 Athletes!</h1>
+    <p>Can your group name 2000 professional athletes?<br>Enter your name to join the game.</p>
+  </div>
+  <div class="join-box">
+    <input type="text" id="join-name" placeholder="Your name" maxlength="24" autocomplete="off" />
+    <button class="btn-primary" id="join-btn">Join Game</button>
+    <div class="join-error" id="join-error"></div>
+  </div>
+</div>
+
+<!-- ══════ LOBBY SCREEN ══════ -->
+<div id="lobby-screen" class="screen hidden">
+  <div class="lobby-header">
+    <h1>Game Lobby</h1>
+    <p id="lobby-subtitle">Waiting for players to join... (up to 9)</p>
+  </div>
+
+  <div class="lobby-url-box">
+    <p>Share this link with your friends:</p>
+    <div class="lobby-url" id="lobby-url"></div>
+  </div>
+
+  <div class="lobby-players" id="lobby-players"></div>
+
+  <div class="lobby-settings">
+    <label>Turn timer:
+      <select id="timer-select">
+        <option value="0">No timer</option>
+        <option value="15">15 seconds</option>
+        <option value="30" selected>30 seconds</option>
+        <option value="45">45 seconds</option>
+        <option value="60">60 seconds</option>
+        <option value="90">90 seconds</option>
+      </select>
+    </label>
+  </div>
+
+  <button class="btn-primary" id="start-btn" disabled>Need at least 2 players</button>
+</div>
+
+<!-- ══════ GAME SCREEN ══════ -->
+<div id="game-screen" class="screen hidden">
+  <div class="top-bar">
+    <div class="progress-section">
+      <div class="progress-count">
+        <span id="total-count">0</span>
+        <span class="of">/ 2000 athletes</span>
+        <span class="timer-display" id="game-timer">00:00:00</span>
+      </div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progress-fill"></div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn-sm" id="btn-view-all">View All</button>
+      <button class="btn-sm" id="btn-end-game">End Game</button>
+    </div>
+  </div>
+
+  <div class="players-strip" id="players-strip"></div>
+
+  <div class="turn-area" id="turn-area">
+    <div class="turn-header">
+      <div class="current-player-name" id="current-player-label"></div>
+      <div class="turn-count" id="turn-count-label"></div>
+    </div>
+    <div id="turn-input-section">
+      <!-- Populated dynamically: input row or waiting message -->
+    </div>
+    <div class="feedback" id="feedback"></div>
+    <div class="turn-actions" id="turn-actions">
+      <button class="btn-sm" id="btn-skip">Skip Turn</button>
+      <button class="btn-sm hidden" id="btn-override">Group Override (Accept)</button>
+    </div>
+    <div class="turn-timer-bar" id="turn-timer-bar">
+      <div class="turn-timer-fill" id="turn-timer-fill"></div>
+    </div>
+  </div>
+
+  <div class="panels">
+    <div class="panel">
+      <h3>Leaderboard</h3>
+      <div id="leaderboard"></div>
+    </div>
+    <div class="panel">
+      <h3>Recent Athletes</h3>
+      <div class="recent-list" id="recent-list"></div>
+      <div class="sport-breakdown" id="sport-breakdown"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ VICTORY SCREEN ══════ -->
+<div id="victory-screen" class="screen hidden"></div>
+
+<!-- ══════ FULL LIST MODAL ══════ -->
+<div id="full-list-modal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>All Named Athletes</h2>
+      <button class="modal-close" id="modal-close">&times;</button>
+    </div>
+    <input type="text" class="modal-search" id="modal-search" placeholder="Search athletes..." />
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+// ─── STATE ───
+const GOAL = 2000;
+let myClientId = null;
+let myPlayerId = null;
+let myName = null;
+let state = null;      // latest server state
+let ws = null;
+let gameTimerInterval = null;
+let turnTimerInterval = null;
+let isVerifying = false;
+let lastSubmittedName = '';
+
+// ─── WEBSOCKET ───
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${proto}//${location.host}`);
+
+  ws.onopen = () => {
+    setConnStatus('connected', 'Connected');
+    // If we already have a name (reconnect), rejoin
+    if (myName) {
+      ws.send(JSON.stringify({ action: 'rejoin', name: myName }));
+    }
+  };
+
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.yourClientId) myClientId = msg.yourClientId;
+    if (msg.type === 'game_state') {
+      state = msg;
+      // Figure out our player ID
+      if (myName) {
+        const me = state.players.find(p => p.name.toLowerCase() === myName.toLowerCase());
+        if (me) myPlayerId = me.id;
+      }
+      render();
+    }
+    if (msg.type === 'error') {
+      const errEl = document.getElementById('join-error');
+      if (errEl) errEl.textContent = msg.message;
+    }
+  };
+
+  ws.onclose = () => {
+    setConnStatus('disconnected', 'Disconnected');
+    // Auto-reconnect
+    setTimeout(connect, 2000);
+  };
+
+  ws.onerror = () => {
+    setConnStatus('disconnected', 'Connection error');
+  };
+
+  setConnStatus('connecting', 'Connecting...');
+}
+
+function send(obj) {
+  if (ws?.readyState === 1) ws.send(JSON.stringify(obj));
+}
+
+function setConnStatus(cls, text) {
+  const el = document.getElementById('conn-status');
+  el.className = `conn-status ${cls}`;
+  el.textContent = text;
+}
+
+// ─── JOIN ───
+document.getElementById('join-btn').addEventListener('click', doJoin);
+document.getElementById('join-name').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doJoin();
+});
+
+function doJoin() {
+  const name = document.getElementById('join-name').value.trim();
+  if (!name) return;
+  myName = name;
+  localStorage.setItem('athlete_game_name', name);
+
+  if (state?.phase === 'lobby') {
+    send({ action: 'join', name });
+  } else {
+    send({ action: 'rejoin', name });
+  }
+}
+
+// On load, check for saved name
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem('athlete_game_name');
+  if (saved) document.getElementById('join-name').value = saved;
+});
+
+// ─── START GAME ───
+document.getElementById('start-btn').addEventListener('click', () => {
+  const timer = document.getElementById('timer-select').value;
+  send({ action: 'start', timerSeconds: parseInt(timer) });
+});
+
+// ─── GAME ACTIONS ───
+document.getElementById('btn-skip').addEventListener('click', () => {
+  send({ action: 'skip' });
+});
+
+document.getElementById('btn-override').addEventListener('click', () => {
+  send({ action: 'override' });
+});
+
+document.getElementById('btn-end-game').addEventListener('click', () => {
+  if (!state) return;
+  if (state.totalAthletes === 0) {
+    if (confirm('No athletes named yet. End game?')) send({ action: 'end_game' });
+  } else {
+    if (confirm(`End game with ${state.totalAthletes} athletes named?`)) send({ action: 'end_game' });
+  }
+});
+
+document.getElementById('btn-view-all').addEventListener('click', () => {
+  document.getElementById('full-list-modal').classList.remove('hidden');
+  document.getElementById('modal-search').value = '';
+  renderFullList('');
+});
+document.getElementById('modal-close').addEventListener('click', () => {
+  document.getElementById('full-list-modal').classList.add('hidden');
+});
+document.getElementById('full-list-modal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) document.getElementById('full-list-modal').classList.add('hidden');
+});
+document.getElementById('modal-search').addEventListener('input', e => renderFullList(e.target.value));
+
+// ─── SUBMIT ATHLETE ───
+async function handleSubmit() {
+  const input = document.getElementById('athlete-input');
+  if (!input) return;
+  const raw = input.value.trim();
+  if (!raw || isVerifying) return;
+
+  // Quick duplicate check locally
+  const normalized = normalizeName(raw);
+  if (state?.namedAthletes?.some(a => a.normalizedName === normalized)) {
+    // Server will catch this too, but give instant feedback
+    return;
+  }
+
+  isVerifying = true;
+  lastSubmittedName = raw;
+  send({ action: 'submit', name: raw });
+
+  // Do the API verification on our end and report results
+  try {
+    const result = await verifyAthlete(raw);
+    send({
+      action: 'verified',
+      athleteName: result.name || raw,
+      sport: result.sport || 'Unknown Sport',
+      verified: result.verified
+    });
+  } catch (err) {
+    send({
+      action: 'verified',
+      athleteName: raw,
+      sport: 'Unknown Sport',
+      verified: false
+    });
+  }
+  isVerifying = false;
+}
+
+// ─── RENDER ───
+function render() {
+  if (!state) return;
+
+  const isJoined = myName && state.players.some(p => p.name.toLowerCase() === myName.toLowerCase());
+
+  // Show correct screen
+  document.getElementById('join-screen').classList.toggle('hidden', isJoined);
+  document.getElementById('lobby-screen').classList.toggle('hidden', !isJoined || state.phase !== 'lobby');
+  document.getElementById('game-screen').classList.toggle('hidden', !isJoined || state.phase !== 'playing');
+  document.getElementById('victory-screen').classList.toggle('hidden', !isJoined || state.phase !== 'ended');
+
+  if (state.phase === 'lobby') renderLobby();
+  if (state.phase === 'playing') renderGame();
+  if (state.phase === 'ended') renderVictory();
+}
+
+function renderLobby() {
+  const container = document.getElementById('lobby-players');
+  const empty = 9 - state.players.length;
+
+  container.innerHTML =
+    state.players.map(p => {
+      const isMe = myName && p.name.toLowerCase() === myName.toLowerCase();
+      return `<div class="lobby-player ${p.connected ? '' : 'disconnected'}">
+        <span class="lp-dot" style="background:${p.color}"></span>
+        <span>${esc(p.name)}</span>
+        ${isMe ? '<span class="lp-you">YOU</span>' : ''}
+        ${!p.connected ? '<span class="lp-you" style="color:var(--red)">offline</span>' : ''}
+      </div>`;
+    }).join('') +
+    (empty > 0 ? Array(Math.min(empty, 3)).fill('<div class="lobby-empty">Waiting for player...</div>').join('') : '');
+
+  document.getElementById('lobby-subtitle').textContent =
+    `${state.players.length} player${state.players.length !== 1 ? 's' : ''} joined (up to 9)`;
+
+  const startBtn = document.getElementById('start-btn');
+  startBtn.disabled = state.players.length < 2;
+  startBtn.textContent = state.players.length < 2
+    ? 'Need at least 2 players'
+    : `Start Game (${state.players.length} players)`;
+
+  document.getElementById('lobby-url').textContent = location.href;
+}
+
+function renderGame() {
+  if (!state) return;
+  const players = state.players;
+  const cp = players[state.currentPlayerIndex];
+  const isMyTurn = cp && myPlayerId === cp.id;
+
+  // Game timer
+  clearInterval(gameTimerInterval);
+  if (state.startTime) {
+    const update = () => {
+      const elapsed = Math.floor((Date.now() - state.startTime) / 1000);
+      const h = String(Math.floor(elapsed / 3600)).padStart(2, '0');
+      const m = String(Math.floor((elapsed % 3600) / 60)).padStart(2, '0');
+      const s = String(elapsed % 60).padStart(2, '0');
+      document.getElementById('game-timer').textContent = `${h}:${m}:${s}`;
+    };
+    update();
+    gameTimerInterval = setInterval(update, 1000);
+  }
+
+  // Progress
+  document.getElementById('total-count').textContent = state.totalAthletes;
+  document.getElementById('progress-fill').style.width = `${(state.totalAthletes / GOAL) * 100}%`;
+
+  // Player chips
+  const strip = document.getElementById('players-strip');
+  strip.innerHTML = players.map((p, i) => {
+    const isMe = myPlayerId === p.id;
+    return `<div class="player-chip ${i === state.currentPlayerIndex ? 'active' : ''} ${!p.connected ? 'disconnected' : ''}">
+      <span class="chip-dot" style="background:${p.color}"></span>
+      <span>${esc(p.name)}${isMe ? ' (you)' : ''}</span>
+      <span class="chip-score">${p.score}</span>
+    </div>`;
+  }).join('');
+
+  // Turn area
+  const turnArea = document.getElementById('turn-area');
+  turnArea.classList.toggle('your-turn', isMyTurn);
+
+  const label = document.getElementById('current-player-label');
+  label.innerHTML = `<span class="player-dot" style="background:${cp?.color || '#888'}"></span>${esc(cp?.name || '?')}'s turn${isMyTurn ? ' <span class="your-turn-badge">YOUR TURN</span>' : ''}`;
+
+  document.getElementById('turn-count-label').textContent =
+    `Round ${Math.ceil(state.turnNumber / players.length)}, Turn ${state.turnNumber}`;
+
+  // Input section
+  const inputSection = document.getElementById('turn-input-section');
+  if (isMyTurn) {
+    if (!document.getElementById('athlete-input')) {
+      inputSection.innerHTML = `
+        <div class="input-row">
+          <input type="text" id="athlete-input" placeholder="Type an athlete name..." autocomplete="off" />
+          <button class="btn-primary" id="submit-btn">Submit</button>
+        </div>`;
+      const inp = document.getElementById('athlete-input');
+      const btn = document.getElementById('submit-btn');
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') handleSubmit(); });
+      btn.addEventListener('click', handleSubmit);
+      inp.focus();
+    }
+  } else {
+    inputSection.innerHTML = `<div class="waiting-msg">Waiting for ${esc(cp?.name || '?')} to name an athlete...</div>`;
+  }
+
+  // Feedback
+  const fb = document.getElementById('feedback');
+  if (state.lastFeedback) {
+    fb.className = `feedback ${state.lastFeedback.type}`;
+    fb.innerHTML = state.lastFeedback.html;
+    fb.style.display = 'block';
+  } else {
+    fb.className = 'feedback';
+    fb.style.display = 'none';
+  }
+
+  // Override button - anyone can press it
+  const overrideBtn = document.getElementById('btn-override');
+  overrideBtn.classList.toggle('hidden', !state.lastFeedback?.pendingOverride);
+
+  // Skip button - only current player
+  document.getElementById('btn-skip').classList.toggle('hidden', !isMyTurn);
+
+  // Turn timer
+  const timerBar = document.getElementById('turn-timer-bar');
+  const timerFill = document.getElementById('turn-timer-fill');
+  clearInterval(turnTimerInterval);
+
+  if (state.turnDeadline && state.turnTimerSeconds > 0) {
+    timerBar.style.display = '';
+    const updateTimer = () => {
+      const remaining = Math.max(0, state.turnDeadline - Date.now());
+      const pct = (remaining / (state.turnTimerSeconds * 1000)) * 100;
+      timerFill.style.width = pct + '%';
+      timerFill.className = 'turn-timer-fill' + (pct < 20 ? ' danger' : pct < 40 ? ' warning' : '');
+    };
+    updateTimer();
+    turnTimerInterval = setInterval(updateTimer, 200);
+  } else {
+    timerBar.style.display = 'none';
+  }
+
+  // Leaderboard
+  const sorted = [...players].sort((a, b) => b.score - a.score);
+  document.getElementById('leaderboard').innerHTML = sorted.map((p, rank) => {
+    const rc = rank === 0 ? 'gold' : rank === 1 ? 'silver' : rank === 2 ? 'bronze' : '';
+    return `<div class="lb-row">
+      <span class="lb-rank ${rc}">${rank + 1}</span>
+      <span class="lb-dot" style="background:${p.color}"></span>
+      <span class="lb-name">${esc(p.name)}</span>
+      <span class="lb-score">${p.score}</span>
+    </div>`;
+  }).join('');
+
+  // Recent
+  const recent = (state.namedAthletes || []).slice(-10).reverse();
+  document.getElementById('recent-list').innerHTML = recent.map(a => {
+    const p = players[a.playerIndex];
+    return `<div class="recent-item">
+      <div>
+        <span class="ri-name">${esc(a.name)}</span>
+        <span class="ri-sport">${esc(a.sport)}</span>
+      </div>
+      <div class="ri-player">
+        <span class="ri-dot" style="background:${p?.color || '#888'}"></span>
+        ${esc(a.namedBy)}
+      </div>
+    </div>`;
+  }).join('');
+
+  // Sport breakdown
+  const sportCounts = {};
+  (state.namedAthletes || []).forEach(a => { sportCounts[a.sport] = (sportCounts[a.sport] || 0) + 1; });
+  const sportSorted = Object.entries(sportCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const sbc = document.getElementById('sport-breakdown');
+  if (sportSorted.length > 0) {
+    const max = sportSorted[0][1];
+    sbc.innerHTML = '<h3 style="font-size:.8rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Sports Breakdown</h3>' +
+      sportSorted.map(([sport, count]) => `
+        <div class="sport-bar-row">
+          <span class="sbl">${esc(sport)}</span>
+          <div class="sb-track"><div class="sb-fill" style="width:${(count/max)*100}%"></div></div>
+          <span class="sb-count">${count}</span>
+        </div>`).join('');
+  }
+}
+
+function renderFullList(filter) {
+  if (!state) return;
+  const f = (filter || '').toLowerCase();
+  const athletes = state.namedAthletes || [];
+  const filtered = f ? athletes.filter(a =>
+    a.name.toLowerCase().includes(f) || a.sport.toLowerCase().includes(f) || a.namedBy.toLowerCase().includes(f)
+  ) : athletes;
+
+  document.getElementById('modal-body').innerHTML = `
+    <table class="full-list-table">
+      <thead><tr><th>#</th><th>Athlete</th><th>Sport</th><th>Named By</th></tr></thead>
+      <tbody>
+        ${filtered.map((a, i) => {
+          const p = state.players[a.playerIndex];
+          return `<tr>
+            <td style="color:var(--text-dim)">${i + 1}</td>
+            <td style="font-weight:600">${esc(a.name)}</td>
+            <td style="color:var(--text-dim)">${esc(a.sport)}</td>
+            <td><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${p?.color || '#888'};margin-right:4px;vertical-align:middle;"></span>${esc(a.namedBy)}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
+function renderVictory() {
+  if (!state) return;
+  clearInterval(gameTimerInterval);
+  clearInterval(turnTimerInterval);
+
+  const elapsed = state.startTime ? Math.floor((Date.now() - state.startTime) / 1000) : 0;
+  const h = Math.floor(elapsed / 3600);
+  const m = Math.floor((elapsed % 3600) / 60);
+  const s = elapsed % 60;
+  const timeStr = h > 0 ? `${h}h ${m}m ${s}s` : `${m}m ${s}s`;
+
+  const sorted = [...state.players].sort((a, b) => b.score - a.score);
+
+  const sportCounts = {};
+  (state.namedAthletes || []).forEach(a => { sportCounts[a.sport] = (sportCounts[a.sport] || 0) + 1; });
+  const topSport = Object.entries(sportCounts).sort((a, b) => b[1] - a[1])[0];
+
+  const reached = state.totalAthletes >= GOAL;
+
+  document.getElementById('victory-screen').innerHTML = `
+    <div class="victory-title">${reached ? 'YOU DID IT!' : 'GAME OVER!'}</div>
+    <div class="victory-subtitle">${reached
+      ? `Your group named ${state.totalAthletes} professional athletes!`
+      : `Your group named ${state.totalAthletes} out of ${GOAL} athletes.`
+    }</div>
+
+    <div class="final-stats">
+      <div class="stat-card"><div class="stat-val">${state.totalAthletes}</div><div class="stat-label">Athletes Named</div></div>
+      <div class="stat-card"><div class="stat-val">${timeStr}</div><div class="stat-label">Total Time</div></div>
+      <div class="stat-card"><div class="stat-val">${Object.keys(sportCounts).length}</div><div class="stat-label">Sports Covered</div></div>
+      <div class="stat-card"><div class="stat-val">${topSport ? topSport[0] : '-'}</div><div class="stat-label">Most Named Sport (${topSport ? topSport[1] : 0})</div></div>
+      <div class="stat-card"><div class="stat-val">${state.turnNumber}</div><div class="stat-label">Total Turns</div></div>
+      <div class="stat-card"><div class="stat-val">${state.totalAthletes > 0 ? Math.round(elapsed / state.totalAthletes) + 's' : '-'}</div><div class="stat-label">Avg Time per Athlete</div></div>
+    </div>
+
+    <h2 style="margin-bottom:16px;">Final Standings</h2>
+    <div class="final-podium">
+      ${sorted.length >= 2 ? `<div class="podium-slot second"><div class="podium-medal">&#129352;</div><div class="podium-name">${esc(sorted[1].name)}</div><div class="podium-score">${sorted[1].score} athletes</div></div>` : ''}
+      ${sorted.length >= 1 ? `<div class="podium-slot first"><div class="podium-medal">&#129351;</div><div class="podium-name">${esc(sorted[0].name)}</div><div class="podium-score">${sorted[0].score} athletes</div></div>` : ''}
+      ${sorted.length >= 3 ? `<div class="podium-slot third"><div class="podium-medal">&#129353;</div><div class="podium-name">${esc(sorted[2].name)}</div><div class="podium-score">${sorted[2].score} athletes</div></div>` : ''}
+    </div>
+
+    <div style="margin-bottom:20px;">
+      ${sorted.map((p, rank) => `
+        <div class="lb-row" style="max-width:400px;margin:0 auto;">
+          <span class="lb-rank ${rank === 0 ? 'gold' : rank === 1 ? 'silver' : rank === 2 ? 'bronze' : ''}">${rank + 1}</span>
+          <span class="lb-dot" style="background:${p.color}"></span>
+          <span class="lb-name">${esc(p.name)}</span>
+          <span class="lb-score">${p.score}</span>
+        </div>`).join('')}
+    </div>
+
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn-primary" onclick="exportResults()">Export Results (CSV)</button>
+      <button class="btn-sm" onclick="sendReset()">Play Again</button>
+    </div>`;
+}
+
+function sendReset() {
+  if (confirm('Start a new game? Everyone will need to rejoin.')) {
+    send({ action: 'reset' });
+    myPlayerId = null;
+  }
+}
+
+function exportResults() {
+  if (!state) return;
+  let csv = 'Number,Athlete,Sport,Named By\n';
+  (state.namedAthletes || []).forEach((a, i) => {
+    csv += `${i+1},"${a.name.replace(/"/g,'""')}","${a.sport.replace(/"/g,'""')}","${a.namedBy.replace(/"/g,'""')}"\n`;
+  });
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `athletes-${state.totalAthletes}-${new Date().toISOString().slice(0,10)}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+// ─── ATHLETE VERIFICATION (runs on current player's browser) ───
+async function verifyAthlete(name) {
+  const sportsDbResult = await searchTheSportsDB(name);
+  if (sportsDbResult.verified) return sportsDbResult;
+
+  const wikiResult = await searchWikipedia(name);
+  if (wikiResult.verified) return wikiResult;
+
+  return { verified: false };
+}
+
+async function searchTheSportsDB(name) {
+  try {
+    const url = `https://www.thesportsdb.com/api/v1/json/3/searchplayers.php?p=${encodeURIComponent(name)}`;
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('API error');
+    const data = await resp.json();
+
+    if (data.player && data.player.length > 0) {
+      const target = normalizeName(name);
+      for (const p of data.player) {
+        const playerNorm = normalizeName(p.strPlayer);
+        if (nameMatch(target, playerNorm)) {
+          return { verified: true, name: p.strPlayer, sport: mapSport(p.strSport), source: 'TheSportsDB' };
+        }
+      }
+    }
+    return { verified: false };
+  } catch (e) {
+    return { verified: false, error: e.message };
+  }
+}
+
+async function searchWikipedia(name) {
+  try {
+    const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(name + ' athlete OR player OR footballer OR cricketer OR swimmer OR gymnast OR runner OR boxer OR tennis OR golfer OR skier OR cyclist')}&format=json&origin=*&srlimit=5`;
+    const resp = await fetch(searchUrl);
+    if (!resp.ok) throw new Error('Wiki API error');
+    const data = await resp.json();
+    if (!data.query?.search?.length) return { verified: false };
+
+    const target = normalizeName(name);
+    for (const result of data.query.search) {
+      const titleNorm = normalizeName(result.title);
+      if (!nameMatch(target, titleNorm)) continue;
+
+      const catUrl = `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(result.title)}&prop=categories&cllimit=50&format=json&origin=*`;
+      const catResp = await fetch(catUrl);
+      const catData = await catResp.json();
+      const pages = catData.query?.pages;
+      if (!pages) continue;
+
+      const page = Object.values(pages)[0];
+      const cats = (page.categories || []).map(c => c.title.toLowerCase());
+
+      const sportKeywords = [
+        'player','footballer','cricketer','athlete','swimmer','gymnast',
+        'boxer','wrestler','runner','sprinter','cyclist','golfer','skier',
+        'tennis','basketball','baseball','hockey','soccer','football',
+        'rugby','cricket','olympic','paralympic','medalist','champion',
+        'racing','motorsport','formula one','nascar','martial art',
+        'judo','fencer','fencing','rowing','sailing','surfing',
+        'skateboarding','snowboard','weightlift','archery','badminton',
+        'volleyball','handball','water polo','diving','figure skat',
+        'speed skat','curling','lacrosse','polo','equestrian',
+        'table tennis','squash','mma','ufc','boxing','nfl','nba',
+        'mlb','nhl','mls','premier league','la liga','serie a',
+        'bundesliga','ligue 1','liga mx','afl','nrl','ipl',
+        'wwe','professional wrestling','sumo','karate','taekwondo',
+        'triathlon','decathlon','pentathlon','biathlon','bobsled',
+        'luge','skeleton','climbing','sport shooter','darts',
+        'snooker','billiards','esport'
+      ];
+
+      const snippet = result.snippet.toLowerCase();
+      const isSport = cats.some(c => sportKeywords.some(kw => c.includes(kw)))
+                   || sportKeywords.some(kw => snippet.includes(kw));
+
+      if (isSport) {
+        const sport = detectSportFromCats(cats, snippet);
+        return { verified: true, name: result.title, sport, source: 'Wikipedia' };
+      }
+    }
+    return { verified: false };
+  } catch (e) {
+    return { verified: false, error: e.message };
+  }
+}
+
+function detectSportFromCats(cats, snippet) {
+  const combined = cats.join(' ') + ' ' + snippet;
+  const sportMap = [
+    [['basketball','nba','wnba','ncaa basketball'],'Basketball'],
+    [['football','nfl','quarterback','wide receiver','running back','linebacker'],'American Football'],
+    [['soccer','footballer','premier league','la liga','serie a','bundesliga','ligue 1','mls','fifa','uefa'],'Soccer'],
+    [['baseball','mlb','pitcher','shortstop','outfielder'],'Baseball'],
+    [['hockey','nhl','ice hockey'],'Ice Hockey'],
+    [['cricket','ipl','cricketer','test cricket'],'Cricket'],
+    [['tennis','atp','wta','grand slam'],'Tennis'],
+    [['golf','pga','lpga','golfer'],'Golf'],
+    [['boxing','boxer','heavyweight','middleweight'],'Boxing'],
+    [['mma','ufc','mixed martial art'],'MMA'],
+    [['swimming','swimmer','freestyle','backstroke'],'Swimming'],
+    [['gymnastics','gymnast'],'Gymnastics'],
+    [['track and field','sprinter','marathon','decathlon','heptathlon'],'Track & Field'],
+    [['cycling','cyclist','tour de france'],'Cycling'],
+    [['rugby','nrl'],'Rugby'],
+    [['formula one','formula 1','f1','motorsport','nascar','racing driver'],'Motorsport'],
+    [['wrestling','wwe','professional wrestler'],'Wrestling'],
+    [['volleyball'],'Volleyball'],
+    [['skiing','skier','alpine','cross-country'],'Skiing'],
+    [['figure skating','figure skater'],'Figure Skating'],
+    [['surfing','surfer'],'Surfing'],
+    [['skateboarding','skateboarder'],'Skateboarding'],
+    [['snowboard'],'Snowboarding'],
+    [['weightlifting','weightlifter'],'Weightlifting'],
+    [['fencing','fencer'],'Fencing'],
+    [['rowing','rower'],'Rowing'],
+    [['judo','judoka'],'Judo'],
+    [['taekwondo'],'Taekwondo'],
+    [['karate'],'Karate'],
+    [['archery','archer'],'Archery'],
+    [['badminton'],'Badminton'],
+    [['table tennis','ping pong'],'Table Tennis'],
+    [['handball'],'Handball'],
+    [['water polo'],'Water Polo'],
+    [['diving','diver'],'Diving'],
+    [['triathlon','triathlete'],'Triathlon'],
+    [['lacrosse'],'Lacrosse'],
+    [['polo','equestrian'],'Equestrian'],
+    [['bobsled','bobsleigh'],'Bobsled'],
+    [['curling'],'Curling'],
+    [['olympic','paralympic','olympian'],'Olympic Sport'],
+    [['australian rules','afl'],'Australian Football'],
+    [['sumo'],'Sumo'],
+    [['darts'],'Darts'],
+    [['snooker','billiards'],'Snooker'],
+    [['climbing','climber'],'Climbing'],
+    [['sailing','sailor'],'Sailing'],
+  ];
+  for (const [keywords, sport] of sportMap) {
+    if (keywords.some(kw => combined.includes(kw))) return sport;
+  }
+  return 'Professional Sport';
+}
+
+function mapSport(apiSport) {
+  if (!apiSport) return 'Unknown Sport';
+  const m = {
+    'Soccer':'Soccer','Football':'Soccer','American Football':'American Football',
+    'Basketball':'Basketball','Baseball':'Baseball','Ice Hockey':'Ice Hockey',
+    'Cricket':'Cricket','Tennis':'Tennis','Golf':'Golf','Fighting':'Combat Sport',
+    'Motorsport':'Motorsport','Athletics':'Track & Field','Cycling':'Cycling',
+    'Rugby':'Rugby','Volleyball':'Volleyball','Handball':'Handball',
+    'Swimming':'Swimming','Gymnastics':'Gymnastics','ESports':'Esports',
+  };
+  return m[apiSport] || apiSport;
+}
+
+function normalizeName(name) {
+  return name.toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function nameMatch(input, candidate) {
+  if (input === candidate) return true;
+  const inputWords = input.split(' ').filter(w => w.length > 1);
+  const candidateWords = candidate.split(' ');
+  if (inputWords.length === 0) return false;
+  const matchCount = inputWords.filter(iw =>
+    candidateWords.some(cw => cw === iw || cw.startsWith(iw) || iw.startsWith(cw))
+  ).length;
+  return matchCount >= Math.max(inputWords.length - 1, 1) && matchCount > 0;
+}
+
+function esc(str) {
+  const d = document.createElement('div');
+  d.textContent = str || '';
+  return d.innerHTML;
+}
+
+// ─── INIT ───
+connect();
+</script>
+</body>
+</html>
